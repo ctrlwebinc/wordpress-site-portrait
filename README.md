@@ -34,6 +34,7 @@ composer test             # PHP unit tests
 npm test                  # Node tests: test vectors (docs/test-vectors.json), schema, reference service
 npm run test:e2e          # Playground e2e, single site and multisite (downloads WordPress on first run)
 SP_PHP=7.4 npm run test:e2e   # same, on the minimum supported PHP version
+SP_WP=https://downloads.wordpress.org/release/wordpress-7.2-RC3.zip npm run test:e2e   # same, on a release candidate (any Playground --wp value)
 bin/plugin-check.sh       # Plugin Check with the WordPress.org flags, on the built plugin
 bin/build-zip.sh          # build/ctrlweb-site-portrait.zip
 ```

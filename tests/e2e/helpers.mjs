@@ -12,16 +12,22 @@ import { createService } from '../../bin/lib/service.mjs';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Starts Playground; resolves with { url, stop }. Reuses SP_WP_URL when set. */
-export async function startWordPress({ port = 9411, php = process.env.SP_PHP ?? '8.3', blueprint = 'blueprint.json', siteUrl, extraArgs = [] } = {}) {
+export async function startWordPress({ port = 9411, php = process.env.SP_PHP ?? '8.3', wp = process.env.SP_WP ?? 'latest', blueprint = 'blueprint.json', siteUrl, extraArgs = [] } = {}) {
   if (process.env.SP_WP_URL) return { url: process.env.SP_WP_URL, stop: async () => {} };
   const url = siteUrl ?? `http://127.0.0.1:${port}`;
+  // A blueprint without preferredVersions makes Playground boot the latest
+  // release whatever --wp says, so pin the requested version in a copy.
+  const blueprintData = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/e2e', blueprint), 'utf8'));
+  blueprintData.preferredVersions = { php, wp };
+  const blueprintFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-e2e-')), 'blueprint.json');
+  fs.writeFileSync(blueprintFile, JSON.stringify(blueprintData));
   const child = spawn(
     'npx',
     [
       'wp-playground-cli', 'server',
-      `--port=${port}`, `--php=${php}`, `--site-url=${url}`,
+      `--port=${port}`, `--php=${php}`, `--wp=${wp}`, `--site-url=${url}`,
       `--mount=${ROOT}:/wordpress/wp-content/plugins/ctrlweb-site-portrait`,
-      `--blueprint=${path.join(ROOT, 'tests/e2e', blueprint)}`,
+      `--blueprint=${blueprintFile}`,
       '--define', 'WP_ENVIRONMENT_TYPE', 'local',
       '--define-bool', 'SITE_PORTRAIT_DEV_MODE', 'true',
       ...extraArgs,

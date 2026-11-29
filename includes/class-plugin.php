@@ -35,6 +35,7 @@ final class Plugin {
 		}
 
 		Rest_Api::init();
+		Compat::init();
 
 		if ( is_admin() ) {
 			Admin\Settings_Page::init();

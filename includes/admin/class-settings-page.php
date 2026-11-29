@@ -8,6 +8,7 @@
 namespace Site_Portrait\Admin;
 
 use Site_Portrait\Access_Log;
+use Site_Portrait\Compat;
 use Site_Portrait\Ip_Allowlist;
 use Site_Portrait\Pairing;
 use Site_Portrait\Plugin;
@@ -176,12 +177,18 @@ final class Settings_Page {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Verified in guard().
 		$scopes    = isset( $_POST['scopes'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['scopes'] ) ) : array();
 		$allowlist = isset( $_POST['ip_allowlist'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ip_allowlist'] ) ) : '';
+		// The checkbox is only shown while WP Defender is active.
+		$compat_shown = isset( $_POST['defender_compat_shown'] );
+		$compat       = ! empty( $_POST['defender_compat'] );
 		// phpcs:enable
 
 		$parsed   = Ip_Allowlist::parse( $allowlist );
 		$settings = Store::settings();
 
 		$settings['ip_allowlist'] = $parsed['valid'];
+		if ( $compat_shown ) {
+			$settings['defender_compat'] = $compat;
+		}
 		Store::set( Store::SETTINGS, $settings );
 		Pairing::set_scopes( $scopes );
 
@@ -416,6 +423,18 @@ final class Settings_Page {
 				<label for="site-portrait-ip-allowlist"><?php esc_html_e( 'Optional. One IP address or CIDR range per line (IPv4 or IPv6). When set, requests from other addresses are refused.', 'ctrlweb-site-portrait' ); ?></label>
 			</p>
 			<textarea class="large-text code" rows="4" id="site-portrait-ip-allowlist" name="ip_allowlist"><?php echo esc_textarea( implode( "\n", $settings['ip_allowlist'] ) ); ?></textarea>
+
+			<?php if ( Compat::defender_active() ) : ?>
+				<h2><?php esc_html_e( 'Compatibility', 'ctrlweb-site-portrait' ); ?></h2>
+				<input type="hidden" name="defender_compat_shown" value="1">
+				<p>
+					<label>
+						<input type="checkbox" name="defender_compat" value="1" <?php checked( ! empty( $settings['defender_compat'] ) ); ?>>
+						<strong><?php esc_html_e( 'WP Defender compatibility', 'ctrlweb-site-portrait' ); ?></strong>
+					</label><br>
+					<span class="description"><?php esc_html_e( 'WP Defender’s user enumeration protection refuses REST requests whose address contains “users”, which blocks portrait reads that include the user counts. When checked, that refusal is lifted for this plugin’s signed routes only. User counts never include names, logins or email addresses.', 'ctrlweb-site-portrait' ); ?></span>
+				</p>
+			<?php endif; ?>
 			<?php submit_button(); ?>
 		</form>
 

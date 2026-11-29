@@ -211,6 +211,18 @@ msgstr "Facultatif. Une adresse IP ou une plage CIDR par ligne (IPv4 ou IPv6). S
 msgid "Allowed IP addresses"
 msgstr "Adresses IP autorisées"
 
+#: includes/admin/class-settings-page.php:428
+msgid "Compatibility"
+msgstr "Compatibilité"
+
+#: includes/admin/class-settings-page.php:433
+msgid "WP Defender compatibility"
+msgstr "Compatibilité avec WP Defender"
+
+#: includes/admin/class-settings-page.php:435
+msgid "WP Defender’s user enumeration protection refuses REST requests whose address contains “users”, which blocks portrait reads that include the user counts. When checked, that refusal is lifted for this plugin’s signed routes only. User counts never include names, logins or email addresses."
+msgstr "La protection de WP Defender contre l’énumération des utilisateurs refuse les requêtes REST dont l’adresse contient « users », ce qui bloque les lectures du portrait qui comprennent le nombre d’utilisateurs. Si la case est cochée, ce refus est levé pour les routes signées de cette extension seulement. Le nombre d’utilisateurs ne comprend jamais de noms, d’identifiants ni d’adresses courriel."
+
 #: includes/admin/class-settings-page.php:394
 msgid "Pairing ID"
 msgstr "Identifiant de jumelage"

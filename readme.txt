@@ -4,7 +4,7 @@ Tags: hosting, site health, system info, migration, server
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -44,7 +44,7 @@ This plugin connects your site to **one external service chosen and entered by t
 What is sent, to whom and when:
 
 * **When the administrator clicks "Look up service":** the site requests `https://<service>/.well-known/site-portrait` to display the service name, privacy policy and requested data. Only a standard HTTP request is sent (it includes your site address in the User-Agent).
-* **When the administrator clicks "Connect" and approves on the service:** the administrator's browser is sent to the service's authorization page with your site address, site name, the categories ticked and a public key. The site then sends the service, server to server, the authorization code, its public key, the addresses of its Site Portrait API endpoints, the plugin version and the categories granted.
+* **When the administrator clicks "Connect" and approves on the service:** the administrator's browser is sent to the service's authorization page with your site address, site name, the categories ticked and a public key. The site then sends the service, server to server, the authorization code, its public key, the addresses of its Site Portrait API endpoints, the plugin version, the platform (WordPress version and, when detected, the Composer-based setup such as Bedrock) and the categories granted.
 * **While connected:** the service may request the portrait. The site only answers signed requests and only returns the categories you ticked (see the Description for what each contains). On a multisite network, the list of site addresses is also available to the service.
 * **When the administrator clicks "Disconnect" or deletes the plugin:** the site notifies the service that the connection ended (site address and connection identifier).
 
@@ -74,8 +74,11 @@ Read `docs/PROTOCOL.md`. It lists what a service must implement, with examples a
 
 == Changelog ==
 
-= Unreleased =
+= 1.1.0 =
 * WP Defender compatibility: its user enumeration protection no longer blocks portrait reads that include the user counts. The refusal is lifted for this plugin's signed routes only, and the setting (on by default) appears while WP Defender is active.
+* Portrait schema 1.1.0: a new `platform` member gives the WordPress version and, when detected, the Composer-based setup (Bedrock, Radicle, WordPlate, WP Starter or plain Composer) and Acorn. No file path, `.env` value or network request is involved.
+* The protocol specification now covers other platforms (for example Laravel) and ships its test vectors as JSON (`docs/test-vectors.json`). Existing services keep working unchanged.
+* Tested up to WordPress 7.2.
 
 = 1.0.0 =
 * First version: discovery, pairing with PKCE and Ed25519 keys, signed REST API, seven data categories, access log, IP allow-list, rate limiting, key rotation, multisite network mode.

@@ -96,13 +96,16 @@ final class Store {
 	/**
 	 * Returns the settings with defaults.
 	 *
-	 * @return array{ip_allowlist: string[]}
+	 * @return array{ip_allowlist: string[], defender_compat: bool}
 	 */
 	public static function settings() {
 		$settings = self::get( self::SETTINGS, array() );
 		return wp_parse_args(
 			is_array( $settings ) ? $settings : array(),
-			array( 'ip_allowlist' => array() )
+			array(
+				'ip_allowlist'    => array(),
+				'defender_compat' => true,
+			)
 		);
 	}
 }

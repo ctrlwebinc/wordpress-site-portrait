@@ -74,5 +74,8 @@ Read `docs/PROTOCOL.md`. It lists what a service must implement, with examples a
 
 == Changelog ==
 
+= Unreleased =
+* WP Defender compatibility: its user enumeration protection no longer blocks portrait reads that include the user counts. The refusal is lifted for this plugin's signed routes only, and the setting (on by default) appears while WP Defender is active.
+
 = 1.0.0 =
 * First version: discovery, pairing with PKCE and Ed25519 keys, signed REST API, seven data categories, access log, IP allow-list, rate limiting, key rotation, multisite network mode.

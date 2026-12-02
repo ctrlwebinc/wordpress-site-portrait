@@ -36,6 +36,7 @@ final class Plugin {
 
 		Rest_Api::init();
 		Compat::init();
+		add_filter( 'site_portrait_scope_data', array( Error_Counts::class, 'scope_data' ), 10, 2 );
 
 		if ( is_admin() ) {
 			Admin\Settings_Page::init();

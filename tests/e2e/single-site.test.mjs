@@ -40,14 +40,15 @@ async function pair(scopes = ALL_SCOPES) {
   return waitFor(() => Object.values(svc.state.load().pairings).find((p) => p.confirmed));
 }
 
-async function adminPost(action, extra = {}) {
+async function adminPost(action, extra = {}, query = '') {
   const page = await admin.request(SETTINGS);
   const f = formFields(page.text, action);
   const form = new URLSearchParams(f.fields);
   for (const [k, v] of Object.entries(extra)) {
     for (const value of [].concat(v)) form.append(k, value);
   }
-  return admin.request(f.action, { method: 'POST', form });
+  const url = query ? `${f.action}${f.action.includes('?') ? '&' : '?'}${query}` : f.action;
+  return admin.request(url, { method: 'POST', form });
 }
 
 const call = (endpoint, opts) => signedFetch(svc.state, pairing, endpoint, opts);
@@ -240,14 +241,17 @@ test('PHP error counts are only sent once the administrator allows them', async 
   assert.ok(ext.site_health === null || Number.isInteger(ext.site_health.critical));
   assert.doesNotMatch(r.text, /missing_|Just a notice|sp_e2e_old/, 'no message text');
 
-  // Unticking stops the counting and deletes the counts.
-  page = await adminPost('save', { 'scopes[]': ALL_SCOPES });
+  // Unticking stops the counting and deletes the counts. The request that
+  // unticks the box also raises errors, so that its shutdown runs after the
+  // revocation (it must not write them back; see the unit test).
+  page = await adminPost('save', { 'scopes[]': ALL_SCOPES }, 'sp_e2e_errors=1');
   assert.doesNotMatch(page.text, /name="error_counts" value="1"\s+checked/);
   assert.deepEqual(await errors(), { version: 1, enabled: false });
 
   // Ticked again: counting starts from zero. Disconnecting clears it (checked below).
   await adminPost('save', { 'scopes[]': ALL_SCOPES, error_counts: '1' });
-  assert.deepEqual((await errors()).days[0].totals.warning, 0);
+  assert.deepEqual((await errors()).days[0].totals, { warning: 0, error: 0, critical: 0, alert: 0, emergency: 0 }, 'nothing left from before');
+  assert.equal((await errors()).days[0].deprecations.total, 0);
 });
 
 test('failed requests are limited per IP without locking out the service', async () => {

@@ -55,6 +55,13 @@ final class Error_Counts {
 	private static $recorder = null;
 
 	/**
+	 * Start of the authorization the current request counts for.
+	 *
+	 * @var int|null
+	 */
+	private static $since = null;
+
+	/**
 	 * Starts counting for this request if allowed. Called as soon as the
 	 * plugin file is loaded, so that errors of plugins loaded later count.
 	 */
@@ -66,13 +73,17 @@ final class Error_Counts {
 		if ( null === $authorization ) {
 			return;
 		}
+		self::$since    = $authorization['since'];
 		self::$recorder = new Error_Recorder( self::key() );
 		self::$recorder->start();
 		register_shutdown_function( array( self::class, 'shutdown' ) );
 	}
 
 	/**
-	 * Shutdown: reads the fatal error, if any, then writes the counters once.
+	 * Shutdown: reads the fatal error, if any, then writes the counters once,
+	 * unless the authorization changed during the request (box unticked,
+	 * disconnection or new authorization), so that its counts do not reappear
+	 * after the counters were deleted.
 	 */
 	public static function shutdown() {
 		if ( null === self::$recorder ) {
@@ -80,11 +91,23 @@ final class Error_Counts {
 		}
 		try {
 			self::$recorder->record_fatal( error_get_last() );
-			if ( self::$recorder->has_counts() ) {
+			if ( self::$recorder->has_counts() && self::still_authorized( self::$since, self::authorization() ) ) {
 				self::$recorder->flush( new Error_Storage_Wpdb(), self::roots() );
 			}
 		} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Counting must never disturb the request.
 		}
+	}
+
+	/**
+	 * Whether the counts of a request may still be written: the authorization
+	 * it started with is still the current one.
+	 *
+	 * @param int|null   $since         Start of the authorization at the start of the request.
+	 * @param array|null $authorization Current authorization.
+	 * @return bool
+	 */
+	public static function still_authorized( $since, $authorization ) {
+		return null !== $since && null !== $authorization && (int) $authorization['since'] === (int) $since;
 	}
 
 	/**

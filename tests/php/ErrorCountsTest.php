@@ -317,13 +317,13 @@ final class ErrorCountsTest extends TestCase {
 	}
 
 	public function test_option_follows_the_paired_service() {
-		$pairing = array( 'service' => array( 'origin' => 'https://continuum.example' ) );
+		$pairing = array( 'service' => array( 'origin' => 'https://service.example' ) );
 
 		$this->assertFalse( Error_Counts::allowed( null, $pairing ), 'off by default' );
 		$this->assertTrue(
 			Error_Counts::allowed(
 				array(
-					'origin' => 'HTTPS://Continuum.Example:443/',
+					'origin' => 'HTTPS://Service.Example:443/',
 					'since'  => 1,
 				),
 				$pairing
@@ -343,13 +343,33 @@ final class ErrorCountsTest extends TestCase {
 		$this->assertFalse(
 			Error_Counts::allowed(
 				array(
-					'origin' => 'https://continuum.example',
+					'origin' => 'https://service.example',
 					'since'  => 1,
 				),
 				null
 			),
 			'nothing without a pairing'
 		);
+	}
+
+	public function test_counts_are_not_written_once_the_authorization_changed() {
+		$current = array(
+			'origin' => 'https://service.example',
+			'since'  => 1000,
+		);
+		$this->assertTrue( Error_Counts::still_authorized( 1000, $current ) );
+		$this->assertFalse( Error_Counts::still_authorized( 1000, null ), 'unticked or disconnected during the request' );
+		$this->assertFalse(
+			Error_Counts::still_authorized(
+				1000,
+				array(
+					'origin' => 'https://service.example',
+					'since'  => 2000,
+				)
+			),
+			'authorized again during the request: counting restarted from zero'
+		);
+		$this->assertFalse( Error_Counts::still_authorized( null, $current ), 'not counting at the start of the request' );
 	}
 
 	public function test_origin_normalisation() {

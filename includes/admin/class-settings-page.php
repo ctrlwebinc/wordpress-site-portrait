@@ -9,6 +9,7 @@ namespace Site_Portrait\Admin;
 
 use Site_Portrait\Access_Log;
 use Site_Portrait\Compat;
+use Site_Portrait\Error_Counts;
 use Site_Portrait\Ip_Allowlist;
 use Site_Portrait\Pairing;
 use Site_Portrait\Plugin;
@@ -180,6 +181,8 @@ final class Settings_Page {
 		// The checkbox is only shown while WP Defender is active.
 		$compat_shown = isset( $_POST['defender_compat_shown'] );
 		$compat       = ! empty( $_POST['defender_compat'] );
+		$errors_shown = isset( $_POST['error_counts_shown'] );
+		$errors       = ! empty( $_POST['error_counts'] );
 		// phpcs:enable
 
 		$parsed   = Ip_Allowlist::parse( $allowlist );
@@ -191,6 +194,15 @@ final class Settings_Page {
 		}
 		Store::set( Store::SETTINGS, $settings );
 		Pairing::set_scopes( $scopes );
+
+		$pairing = Pairing::get();
+		if ( $errors_shown && null !== $pairing ) {
+			if ( $errors && ! Error_Counts::enabled() ) {
+				Error_Counts::authorize( $pairing['service']['origin'] );
+			} elseif ( ! $errors ) {
+				Error_Counts::revoke();
+			}
+		}
 
 		if ( ! empty( $parsed['invalid'] ) ) {
 			self::redirect_with_notice(
@@ -372,6 +384,8 @@ final class Settings_Page {
 		$descriptions = Scopes::descriptions();
 		$settings     = Store::settings();
 		$date_format  = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		$error_counts = Error_Counts::enabled();
+		$error_since  = $error_counts ? Error_Counts::authorization()['since'] : null;
 		?>
 		<h2><?php esc_html_e( 'Connected service', 'ctrlweb-site-portrait' ); ?></h2>
 		<table class="form-table" role="presentation">
@@ -423,6 +437,29 @@ final class Settings_Page {
 				<label for="site-portrait-ip-allowlist"><?php esc_html_e( 'Optional. One IP address or CIDR range per line (IPv4 or IPv6). When set, requests from other addresses are refused.', 'ctrlweb-site-portrait' ); ?></label>
 			</p>
 			<textarea class="large-text code" rows="4" id="site-portrait-ip-allowlist" name="ip_allowlist"><?php echo esc_textarea( implode( "\n", $settings['ip_allowlist'] ) ); ?></textarea>
+
+			<h2><?php esc_html_e( 'PHP error counts', 'ctrlweb-site-portrait' ); ?></h2>
+			<input type="hidden" name="error_counts_shown" value="1">
+			<p>
+				<label>
+					<input type="checkbox" name="error_counts" value="1" <?php checked( $error_counts ); ?>>
+					<strong>
+					<?php
+					/* translators: %s: service name. */
+					echo esc_html( sprintf( __( 'Also send the PHP error counts to %s', 'ctrlweb-site-portrait' ), $service['name'] ) );
+					?>
+					</strong>
+				</label><br>
+				<span class="description"><?php esc_html_e( 'Off by default. When checked, this site counts its PHP warnings, errors, fatal errors and deprecations, and adds the counts of today and yesterday to the plugins category. Only counts and locations are sent: the error type, the file relative to its plugin or theme, the line, the plugin or theme and its version, and a hash of the message. Error messages, stack traces, file-system paths and request data are never sent. Unchecking the box or disconnecting stops the counting and deletes the counts.', 'ctrlweb-site-portrait' ); ?></span>
+				<?php if ( null !== $error_since ) : ?>
+					<br><em>
+					<?php
+					/* translators: %s: date and time. */
+					echo esc_html( sprintf( __( 'Counting since %s.', 'ctrlweb-site-portrait' ), wp_date( $date_format, $error_since ) ) );
+					?>
+					</em>
+				<?php endif; ?>
+			</p>
 
 			<?php if ( Compat::defender_active() ) : ?>
 				<h2><?php esc_html_e( 'Compatibility', 'ctrlweb-site-portrait' ); ?></h2>

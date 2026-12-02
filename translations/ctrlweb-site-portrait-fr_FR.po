@@ -223,6 +223,24 @@ msgstr "Compatibilité avec WP Defender"
 msgid "WP Defender’s user enumeration protection refuses REST requests whose address contains “users”, which blocks portrait reads that include the user counts. When checked, that refusal is lifted for this plugin’s signed routes only. User counts never include names, logins or email addresses."
 msgstr "La protection de WP Defender contre l’énumération des utilisateurs refuse les requêtes REST dont l’adresse contient « users », ce qui bloque les lectures du portrait qui incluent le nombre d’utilisateurs. Lorsque la case est cochée, ce refus est levé pour les routes signées de cette extension uniquement. Le nombre d’utilisateurs n’inclut jamais de noms, d’identifiants ni d’adresses e-mail."
 
+#: includes/admin/class-settings-page.php
+msgid "PHP error counts"
+msgstr "Décompte des erreurs PHP"
+
+#. translators: %s: service name.
+#: includes/admin/class-settings-page.php
+msgid "Also send the PHP error counts to %s"
+msgstr "Envoyer aussi le décompte des erreurs PHP à %s"
+
+#: includes/admin/class-settings-page.php
+msgid "Off by default. When checked, this site counts its PHP warnings, errors, fatal errors and deprecations, and adds the counts of today and yesterday to the plugins category. Only counts and locations are sent: the error type, the file relative to its plugin or theme, the line, the plugin or theme and its version, and a hash of the message. Error messages, stack traces, file-system paths and request data are never sent. Unchecking the box or disconnecting stops the counting and deletes the counts."
+msgstr "Désactivé par défaut. Lorsque la case est cochée, ce site compte ses avertissements, erreurs, erreurs fatales et dépréciations PHP, et ajoute le décompte d’aujourd’hui et d’hier à la catégorie Extensions. Seuls des nombres et des emplacements sont envoyés : le type d’erreur, le fichier relatif à son extension ou à son thème, la ligne, l’extension ou le thème et sa version, et une empreinte du message. Les messages d’erreur, les traces d’appels, les chemins du système de fichiers et les données des requêtes ne sont jamais envoyés. Décocher la case ou se déconnecter arrête le décompte et l’efface."
+
+#. translators: %s: date and time.
+#: includes/admin/class-settings-page.php
+msgid "Counting since %s."
+msgstr "Décompte en cours depuis le %s."
+
 #: includes/admin/class-settings-page.php:394
 msgid "Pairing ID"
 msgstr "Identifiant d’appairage"

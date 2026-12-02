@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Installer {
 
-	const DB_VERSION        = '1';
+	const DB_VERSION        = '2';
 	const DB_VERSION_OPTION = 'site_portrait_db_version';
 
 	/**
@@ -88,9 +88,11 @@ final class Installer {
 				PRIMARY KEY  (id),
 				KEY created_at (created_at),
 				KEY ip_created (ip, created_at)
-			) {$charset_collate};"
+			) {$charset_collate};
+			" . Error_Storage_Wpdb::schema( $charset_collate )
 		);
 
+		Error_Counts::install();
 		update_site_option( self::DB_VERSION_OPTION, self::DB_VERSION );
 	}
 
@@ -105,7 +107,7 @@ final class Installer {
 			Pairing::disconnect( 'plugin_uninstalled', 5 );
 		}
 
-		foreach ( array( Store::PAIRING, Store::SETTINGS ) as $option ) {
+		foreach ( array( Store::PAIRING, Store::SETTINGS, Error_Counts::OPTION, Error_Counts::KEY_OPTION ) as $option ) {
 			delete_option( $option );
 			delete_site_option( $option );
 		}
@@ -131,7 +133,7 @@ final class Installer {
 				)
 			);
 		}
-		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::nonces_table() . ', ' . self::log_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Table names are built from the trusted base prefix.
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::nonces_table() . ', ' . self::log_table() . ', ' . Error_Storage_Wpdb::table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Table names are built from the trusted base prefix.
 		// phpcs:enable
 	}
 }

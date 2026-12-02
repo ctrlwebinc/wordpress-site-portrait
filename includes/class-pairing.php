@@ -469,5 +469,7 @@ final class Pairing {
 	public static function forget() {
 		Store::delete( Store::PAIRING );
 		Nonce_Store::clear();
+		// A new pairing, even with the same service, does not inherit it.
+		Error_Counts::revoke();
 	}
 }

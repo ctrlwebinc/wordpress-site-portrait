@@ -204,6 +204,52 @@ test('access log lists the requests', async () => {
   assert.match(page.text, /site_portrait_replay/);
 });
 
+test('PHP error counts are only sent once the administrator allows them', async () => {
+  const errors = async () => (await call('portrait', { query: { scopes: 'plugins' } })).json.data.plugins.extensions['ctrlweb-errors'];
+  assert.deepEqual(await errors(), { version: 1, enabled: false }, 'off by default');
+
+  // Not counted before the box is ticked.
+  await fetch(`${wp.url}/?sp_e2e_errors=1`);
+  let page = await adminPost('save', { 'scopes[]': ALL_SCOPES, error_counts: '1' });
+  assert.match(page.text, /name="error_counts" value="1"\s+checked/);
+  assert.match(page.text, /Counting since/);
+  await fetch(`${wp.url}/?sp_e2e_errors=1`);
+  await fetch(`${wp.url}/?sp_e2e_errors=1`);
+
+  const r = await call('portrait', { query: { scopes: 'plugins' } });
+  assert.ok(validatePortrait(r.json), JSON.stringify(validatePortrait.errors, null, 2));
+  const ext = r.json.data.plugins.extensions['ctrlweb-errors'];
+  assert.equal(ext.version, 1);
+  assert.equal(ext.enabled, true);
+  assert.match(ext.collecting_since, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  assert.equal(ext.days.length, 2);
+  assert.equal(ext.days[0].date, new Date().toISOString().slice(0, 10));
+  assert.deepEqual(ext.days[0].totals, { warning: 2, error: 0, critical: 0, alert: 0, emergency: 0 }, 'silenced errors and notices are not counted');
+  assert.equal(ext.days[0].groups.length, 1);
+  const group = ext.days[0].groups[0];
+  assert.deepEqual(
+    { level: group.level, type: group.type, code: group.code, file: group.file, component: group.component, count: group.count },
+    { level: 'warning', type: 'E_WARNING', code: null, file: 'sp-e2e-errors.php', component: { type: 'mu-plugin', slug: 'sp-e2e-errors', version: '0.1.0' }, count: 2 },
+  );
+  assert.match(group.id, /^[0-9a-f]{16}$/);
+  assert.match(group.message_hash, /^[0-9a-f]{16}$/);
+  assert.equal(ext.days[0].deprecations.total, 2, 'one per request, WP_DEBUG or not');
+  assert.equal(ext.days[0].deprecations.groups[0].type, 'deprecated_function_run');
+  assert.equal(ext.days[0].deprecations.groups[0].component.slug, 'sp-e2e-errors');
+  assert.deepEqual(ext.days[1].totals, { warning: 0, error: 0, critical: 0, alert: 0, emergency: 0 });
+  assert.ok(ext.site_health === null || Number.isInteger(ext.site_health.critical));
+  assert.doesNotMatch(r.text, /missing_|Just a notice|sp_e2e_old/, 'no message text');
+
+  // Unticking stops the counting and deletes the counts.
+  page = await adminPost('save', { 'scopes[]': ALL_SCOPES });
+  assert.doesNotMatch(page.text, /name="error_counts" value="1"\s+checked/);
+  assert.deepEqual(await errors(), { version: 1, enabled: false });
+
+  // Ticked again: counting starts from zero. Disconnecting clears it (checked below).
+  await adminPost('save', { 'scopes[]': ALL_SCOPES, error_counts: '1' });
+  assert.deepEqual((await errors()).days[0].totals.warning, 0);
+});
+
 test('failed requests are limited per IP without locking out the service', async () => {
   let res;
   for (let i = 0; i < 40; i++) {
@@ -228,6 +274,8 @@ test('service-initiated revocation removes the routes', async () => {
 
 test('administrator disconnects and the service is notified', async () => {
   pairing = await pair(['core']);
+  const settings = await admin.request(SETTINGS);
+  assert.doesNotMatch(settings.text, /name="error_counts" value="1"\s+checked/, 'a new pairing does not inherit the error counts');
   const page = await adminPost('disconnect');
   assert.ok(notices(page.text).some((n) => n.startsWith('success') && n.includes('notified')), notices(page.text).join('\n'));
   assert.equal(svc.state.pairing(pairing.pairing_id), null);
